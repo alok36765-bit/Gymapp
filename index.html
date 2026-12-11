@@ -111,7 +111,6 @@ function open(m){renewId=m?m.id:null;$("dt").textContent=m?m.code+" Renew":"New 
   $("fm").value=m?m.months:"1";$("fa").value=m?m.amount:"";
   $("fd").value=m&&left(m)>=0?m.expiry:today().toISOString().slice(0,10);$("dlg").classList.add("on")}
 $("add").onclick=()=>open(null);$("cancel").onclick=()=>$("dlg").classList.remove("on");$("q").oninput=render;
-// 🔧 Paste your Firebase project config here (see setup steps)
 const FB={apiKey:"AIzaSyAgX9TqP8UNCx0WG93LPO4lHHelGzy5_fc",authDomain:"gymmer-42718.firebaseapp.com",projectId:"gymmer-42718",storageBucket:"gymmer-42718.firebasestorage.app",messagingSenderId:"1012530254974",appId:"1:1012530254974:web:a7eaad05ccf1f27cf4342f"};
 firebase.initializeApp(FB);const auth=firebase.auth(),fdb=firebase.firestore();
 fdb.enablePersistence().catch(()=>{});
