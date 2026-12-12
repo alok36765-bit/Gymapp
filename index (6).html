@@ -1,0 +1,196 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Gym Members</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;600;700&display=swap">
+<script src="https://cdn.jsdelivr.net/npm/firebase@10.12.2/firebase-app-compat.js"></script><script src="https://cdn.jsdelivr.net/npm/firebase@10.12.2/firebase-auth-compat.js"></script><script src="https://cdn.jsdelivr.net/npm/firebase@10.12.2/firebase-firestore-compat.js"></script>
+<meta name="theme-color" content="#0a0a0a"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black"><link rel="manifest" href="manifest.json"><link rel="icon" href="icon-192.png"><link rel="apple-touch-icon" href="icon-192.png">
+<script>if("serviceWorker"in navigator&&location.protocol.startsWith("http"))navigator.serviceWorker.register("sw.js").catch(()=>{})</script>
+<style>
+:root{--bg:#f5f5f7;--card:#fff;--tx:#1a1a1a;--mu:#666;--bd:#ddd;--ac:#e4572e;--g:#1f9d55;--y:#d69e2e;--r:#e53e3e;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#121214;--card:#1e1e22;--tx:#eee;--mu:#999;--bd:#333}}
+:root[data-theme="dark"]{--bg:#121214;--card:#1e1e22;--tx:#eee;--mu:#999;--bd:#333}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--tx);font-family:system-ui,sans-serif}
+main{max-width:640px;margin:auto;padding:14px}h1{font-size:22px;margin:4px 0 12px}
+.stats{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
+.st{background:var(--card);border-radius:12px;padding:10px;text-align:center;cursor:pointer;border:2px solid transparent}
+.st.on{border-color:var(--ac)}.st b{display:block;font-size:22px}.st span{font-size:11px;color:var(--mu)}
+input,select{width:100%;padding:10px;border:1px solid var(--bd);border-radius:10px;background:var(--card);color:var(--tx);font-size:15px}
+.bar{display:flex;gap:8px;margin:12px 0}.bar input{flex:1}
+button{padding:10px 14px;border:0;border-radius:10px;background:var(--ac);color:#fff;font-size:14px;cursor:pointer}
+button.s{background:transparent;color:var(--tx);border:1px solid var(--bd);padding:7px 10px;font-size:13px}
+.m{background:var(--card);border-radius:12px;padding:12px;margin-bottom:8px;border-left:5px solid var(--g)}
+.m.y{border-color:var(--y)}.m.r{border-color:var(--r)}
+.top{display:flex;justify-content:space-between;gap:8px}.code{font-weight:700;color:var(--ac)}
+.sub{color:var(--mu);font-size:13px;margin:4px 0 8px}.acts{display:flex;gap:6px;flex-wrap:wrap}
+.tag{font-size:12px;font-weight:600}
+.who{display:flex;gap:10px;align-items:center}.ph{width:48px;height:48px;border-radius:50%;object-fit:cover;background:var(--bd);flex:none;display:flex;align-items:center;justify-content:center;font-weight:700}.g{color:var(--g)}.yy{color:var(--y)}.rr{color:var(--r)}
+.dlg{position:fixed;inset:0;background:#0008;display:none;align-items:center;justify-content:center;padding:16px}
+.dlg.on{display:flex}.box{background:var(--card);border-radius:14px;padding:16px;width:100%;max-width:420px;display:grid;gap:10px}
+.msg{text-align:center;color:var(--mu);padding:30px}
+:root{--bg:#f3f1fb;--card:#fff;--ac:#ff4d3a}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#0e0e14;--card:#1a1a24}}
+:root[data-theme="dark"]{--bg:#0e0e14;--card:#1a1a24}
+body{font-family:'Poppins',system-ui,sans-serif}
+.hero{background:linear-gradient(135deg,#ff4d3a,#ff2e7e 55%,#7b2ff7);color:#fff;border-radius:22px;padding:20px;margin-bottom:14px;box-shadow:0 12px 30px #ff2e7e40}
+.hero h1{margin:0;font-size:24px}.hero p{margin:2px 0 0;opacity:.85;font-size:13px}
+.coll{margin-top:14px;background:#ffffff26;border-radius:14px;padding:12px 14px;font-size:14px;font-weight:600}
+.stats{grid-template-columns:repeat(2,1fr);gap:10px}
+.st{border-radius:18px;padding:14px 16px;text-align:left;color:#fff;box-shadow:0 6px 18px #0002;transition:transform .15s}
+.st:active{transform:scale(.96)}
+.st:nth-child(1){background:linear-gradient(135deg,#4b4b6e,#25253a)}
+.st:nth-child(2){background:linear-gradient(135deg,#22c55e,#0e9f6e)}
+.st:nth-child(3){background:linear-gradient(135deg,#fbbf24,#f08a0b)}
+.st:nth-child(4){background:linear-gradient(135deg,#fb5a6e,#e11d48)}
+.st b{font-size:30px;line-height:1.1}.st span{color:#fffe;font-size:12px}
+.st.on{border-color:transparent;outline:3px solid var(--tx);outline-offset:2px}
+.m{border-left:0;border-radius:18px;box-shadow:0 4px 16px #0000000f;position:relative;overflow:hidden;padding:14px 14px 14px 18px}
+.m::before{content:"";position:absolute;left:0;top:0;bottom:0;width:6px;background:var(--g)}.m.y::before{background:var(--y)}.m.r::before{background:var(--r)}
+.tag{padding:3px 10px;border-radius:99px;background:color-mix(in srgb,currentColor 14%,transparent);white-space:nowrap;align-self:flex-start}
+.ph{width:52px;height:52px;border:2px solid var(--ac);color:var(--ac);background:color-mix(in srgb,var(--ac) 12%,var(--card))}
+button{border-radius:12px;font-weight:600;font-family:inherit;background:linear-gradient(135deg,#ff4d3a,#ff2e7e)}
+button.s{background:transparent;border-radius:99px}
+input,select{border-radius:14px;font-family:inherit;border-color:transparent;box-shadow:0 2px 10px #0000000d}
+.box{border-radius:22px;max-height:92vh;overflow:auto}
+.lg{max-width:400px;margin:8vh auto;padding:14px;display:grid;gap:10px}.ck{display:flex;gap:8px;align-items:flex-start;font-size:13px}.ck input{width:auto;margin-top:3px}#dvi img{width:100%;border-radius:12px;margin-bottom:8px}
+
+/* Black & red theme */
+body{--bg:#0a0a0a;--card:#161616;--tx:#f5f5f5;--mu:#9a9a9a;--bd:#2c2c2c;--ac:#e10600;color-scheme:dark;overscroll-behavior:none;-webkit-tap-highlight-color:transparent;user-select:none}
+input,select{user-select:text}
+.hero{background:linear-gradient(135deg,#e10600,#7a0000 62%,#111);box-shadow:0 12px 30px #e1060040}
+button{background:linear-gradient(135deg,#e10600,#a30000)}button.s{background:transparent;border:1px solid #3a3a3a}
+.st:nth-child(n){background:linear-gradient(135deg,#232323,#121212);border:1px solid #2c2c2c}
+.st:nth-child(4){background:linear-gradient(135deg,#e10600,#7a0000);border-color:#e10600}
+.st:nth-child(2) b{color:#22c55e}.st:nth-child(3) b{color:#fbbf24}
+.st.on{outline-color:#e10600}
+.m,.box{border:1px solid #242424;box-shadow:none}
+input,select{border:1px solid var(--bd);box-shadow:none}
+.dlg{background:#000c}
+[hidden]{display:none!important}
+#toast{position:fixed;left:50%;bottom:calc(24px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);background:#e10600;color:#fff;padding:10px 18px;border-radius:99px;font-size:14px;font-weight:600;z-index:99;opacity:0;pointer-events:none;transition:opacity .3s}#toast.on{opacity:1}
+.pk{display:grid;gap:6px}.pr{display:flex;gap:8px}.pr button{flex:1;padding:10px}.pn{color:#22c55e}
+</style></head><body><div id="login" class="lg"><div class="hero"><h1>🏋️ AK Fitness</h1><p>Log in to see your data on any device</p></div><input id="lu" placeholder="Username" autocapitalize="off"><input id="lp" type="password" placeholder="Password (min 6 characters)"><button id="li">Log in</button><button class="s" id="su">Create account</button><p class="sub" id="lm"></p></div>
+<div id="toast"></div>
+<main id="app" hidden>
+<div class="hero"><h1>🏋️ AK Fitness</h1><p>Fees and members, all in one place</p><div class="coll" id="coll"></div></div>
+<div class="stats" id="stats"></div>
+<div class="bar"><input id="q" placeholder="Search by code, name or phone"><button id="add">+ New</button></div>
+<div id="list"><p class="msg">Loading…</p></div>
+
+<div class="acts" style="margin-top:14px"><button class="s" id="bk">⬇️ Backup</button><button class="s" id="lo">Log out</button><label style="padding:7px 12px;border:1px solid var(--bd);border-radius:99px;font-size:13px;cursor:pointer">⬆️ Restore<input id="rs" type="file" accept=".json,application/json" hidden></label></div>
+</main>
+<div class="dlg" id="dlg"><div class="box">
+<b id="dt">New member</b>
+<input id="fc" placeholder="Member code (numbers only)" inputmode="numeric">
+<input id="fn" placeholder="Name"><input id="fp" placeholder="Phone (10 digits)" inputmode="tel">
+<div class="pk"><span class="sub">👤 Member photo (optional)</span><div class="pr"><button type="button" class="s" data-t="fphc">📷 Camera</button><button type="button" class="s" data-t="fph">🖼 Gallery</button></div><span class="sub" id="fph-n"></span><input id="fph" type="file" accept="image/*" hidden><input id="fphc" type="file" accept="image/*" capture="user" hidden></div>
+<input id="fx" placeholder="Aadhaar number (optional)" inputmode="numeric" maxlength="12">
+<div class="pk"><span class="sub">🪪 Aadhaar front</span><div class="pr"><button type="button" class="s" data-t="afc">📷 Camera</button><button type="button" class="s" data-t="af">🖼 Gallery</button></div><span class="sub" id="af-n"></span><input id="af" type="file" accept="image/*" hidden><input id="afc" type="file" accept="image/*" capture="environment" hidden></div>
+<div class="pk"><span class="sub">🪪 Aadhaar back</span><div class="pr"><button type="button" class="s" data-t="abc">📷 Camera</button><button type="button" class="s" data-t="ab">🖼 Gallery</button></div><span class="sub" id="ab-n"></span><input id="ab" type="file" accept="image/*" hidden><input id="abc" type="file" accept="image/*" capture="environment" hidden></div>
+<label class="ck"><input type="checkbox" id="cons">Member has given permission to store their photo and Aadhaar details</label>
+<select id="fm"><option value="1">1 month</option><option value="3">3 months</option><option value="6">6 months</option><option value="12">12 months</option></select>
+<input id="fa" placeholder="Fee ₹" inputmode="numeric"><input id="fd" type="date">
+<input id="fadm" placeholder="Admission fee ₹ (optional)" inputmode="numeric"><input id="fdis" placeholder="Discount ₹ (optional)" inputmode="numeric">
+<div class="acts"><button id="save">Save</button><button class="s" id="cancel">Cancel</button></div>
+</div></div>
+<div class="dlg" id="rd"><div class="box"><b id="rdt"></b><p class="sub" id="rdp"></p><a id="rdw" target="_blank" rel="noopener"><button type="button">💬 Send receipt on WhatsApp</button></a><button class="s" id="rdc">Close</button></div></div>
+<div class="dlg" id="dv"><div class="box"><b id="dvt"></b><p class="sub" id="dvn"></p><div id="dvi"></div><button class="s" id="dvc">Close</button></div></div>
+<script>
+if(!window.firebase)document.addEventListener("DOMContentLoaded",()=>document.getElementById("lm").textContent="Firebase didn’t load. Check internet / APK internet permission.");
+const $=id=>document.getElementById(id),DAY=864e5;
+let col=null,members=[],filter="all",renewId=null;
+const today=()=>{const d=new Date();d.setHours(0,0,0,0);return d};
+const addM=(iso,m)=>{const d=new Date(iso);d.setMonth(d.getMonth()+ +m);return d.toISOString().slice(0,10)};
+const left=m=>Math.round((new Date(m.expiry)-today())/DAY);
+const st=m=>{const l=left(m);return l<0?"r":l<=7?"y":"g"};
+const fmt=iso=>new Date(iso).toLocaleDateString("en-IN",{day:"numeric",month:"short",year:"numeric"});
+function el(t,c,x){const e=document.createElement(t);if(c)e.className=c;if(x!=null)e.textContent=x;return e}
+function render(){
+  const c={all:members.length,g:0,y:0,r:0};members.forEach(m=>c[st(m)]++);
+  const S=$("stats");S.innerHTML="";
+  [["all","Total"],["g","Active"],["y","Expiring"],["r","Pending"]].forEach(([k,l])=>{
+    const d=el("div","st"+(filter==k?" on":""));d.append(el("b",null,c[k]),el("span",null,l));d.onclick=()=>{filter=k;render()};S.append(d)});
+  const mo=new Date().toISOString().slice(0,7);let sum=0;
+  members.forEach(m=>(m.payments||[]).forEach(p=>{if(p.date.startsWith(mo))sum+= +p.amount||0}));
+  $("coll").textContent="This month's collection: ₹"+sum.toLocaleString("en-IN");
+  const q=$("q").value.trim().toLowerCase(),L=$("list");L.innerHTML="";
+  const arr=members.filter(m=>(filter=="all"||st(m)==filter)&&(!q||(m.code+m.name+m.phone).toLowerCase().includes(q))).sort((a,b)=>left(a)-left(b));
+  if(!arr.length){L.append(el("p","msg",members.length?"No members found":"No members yet. Tap “+ New” to add one"));return}
+  arr.forEach(m=>{
+    const s=st(m),l=left(m),d=el("div","m "+s),t=el("div","top");
+    const nm=el("div","who"),im=m.photo?Object.assign(el("img","ph"),{src:m.photo,alt:""}):el("div","ph",(m.name||"?")[0]),tx=el("div");
+    tx.append(el("span","code",m.code+" "),el("b",null,m.name));nm.append(im,tx);
+    t.append(nm,el("span","tag "+(s=="g"?"g":s=="y"?"yy":"rr"),l<0?(-l)+" days overdue":l+" days left"));
+    d.append(t,el("div","sub","📞 "+m.phone+" · ₹"+m.amount+" / "+m.months+" mo · expires "+fmt(m.expiry)));
+    const a=el("div","acts"),rb=el("button","s","🔄 Renew");rb.onclick=()=>open(m);a.append(rb);const rc=el("button","s","🧾 Receipt");rc.onclick=()=>showReceipt(m);a.append(rc);if(m.aF||m.aB||m.aadhaar){const db=el("button","s","🪪 Documents");db.onclick=()=>docs(m);a.append(db)}
+    if(s!="g"){const w=el("a");w.href="https://wa.me/91"+m.phone.replace(/\D/g,"").slice(-10)+"?text="+encodeURIComponent(remindText(m,l));w.target="_blank";w.append(el("button","s","💬 WhatsApp"));a.append(w)}
+    d.append(a);L.append(d)});
+}
+function open(m){renewId=m?m.id:null;$("dt").textContent=m?m.code+" Renew":"New member";["fx","af","ab","fadm","fdis"].forEach(i=>$(i).value="");$("fx").value=m&&m.aadhaar||"";$("cons").checked=!!(m&&m.consent);
+  resetPk();$("fc").value=m?m.code:String(members.reduce((x,y)=>Math.max(x,y.num||0),0)+1);
+  $("fn").value=m?m.name:"";$("fp").value=m?m.phone:"";$("fc").disabled=$("fn").disabled=$("fp").disabled=!!m;
+  $("fm").value=m?m.months:"1";$("fa").value=m?m.amount:"";
+  $("fd").value=m&&left(m)>=0?m.expiry:today().toISOString().slice(0,10);$("dlg").classList.add("on")}
+$("add").onclick=()=>open(null);$("cancel").onclick=()=>$("dlg").classList.remove("on");$("q").oninput=render;
+// 🔧 Paste your Firebase project config here (see setup steps)
+const FB={apiKey:"AIzaSyAgX9TqP8UNCx0WG93LPO4lHHelGzy5_fc",authDomain:"gymmer-42718.firebaseapp.com",projectId:"gymmer-42718",storageBucket:"gymmer-42718.firebasestorage.app",messagingSenderId:"1012530254974",appId:"1:1012530254974:web:a7eaad05ccf1f27cf4342f"};
+firebase.initializeApp(FB);const auth=firebase.auth(),fdb=firebase.firestore();
+fdb.enablePersistence().catch(()=>{});
+let ref=null,unsub=null;
+function toast(t){const e=$("toast");e.textContent=t;e.classList.add("on");setTimeout(()=>e.classList.remove("on"),2200)}
+const mail=u=>u.trim().toLowerCase().replace(/[^a-z0-9._-]/g,"")+"@gymapp.local";
+const lmsg=e=>{$("lm").textContent=({"auth/invalid-credential":"Wrong username or password","auth/email-already-in-use":"That username is taken","auth/weak-password":"Password needs at least 6 characters","auth/network-request-failed":"No internet. Connect and try again"})[e.code]||e.message;$("lm").textContent+=" ["+e.code+"]"};
+$("li").onclick=()=>($("lm").textContent="Please wait…",auth).signInWithEmailAndPassword(mail($("lu").value),$("lp").value).catch(lmsg);
+$("su").onclick=()=>($("lm").textContent="Please wait…",auth).createUserWithEmailAndPassword(mail($("lu").value),$("lp").value).catch(lmsg);
+$("lo").onclick=()=>auth.signOut();
+auth.onAuthStateChanged(u=>{if(unsub)unsub();members=[];
+  $("login").hidden=!!u;$("app").hidden=!u;if(!u)return;$("lm").textContent="";$("lp").value="";toast("Login successful ✅");
+  ref=fdb.collection("users").doc(u.uid).collection("members");
+  unsub=ref.onSnapshot(q=>{members=q.docs.map(d=>d.data());render()},()=>{$("list").innerHTML='<p class="msg">Couldn’t load data. Check internet.</p>'})});
+
+function resetPk(){["fph","af","ab"].forEach(i=>{$(i).value="";$(i+"c").value="";$(i+"-n").textContent=""})}
+document.querySelectorAll("[data-t]").forEach(b=>b.onclick=()=>$(b.dataset.t).click());
+["fph","af","ab"].forEach(i=>[i,i+"c"].forEach(x=>$(x).onchange=e=>{const o=$(x==i?i+"c":i);o.value="";$(i+"-n").textContent=e.target.files[0]?"✅ "+(x==i?"Photo selected from gallery":"Photo taken"):""}));
+const GYM="AK Fitness Club";
+const planName=n=>({1:"1 Month",3:"3 Months",6:"6 Months",12:"12 Months"})[n]||n+" Months";
+const planKind=n=>({1:"monthly",3:"quarterly",6:"half-yearly",12:"yearly"})[n]||n+"-month";
+const dfmt=iso=>{const d=new Date(iso);return String(d.getDate()).padStart(2,"0")+" "+d.toLocaleString("en-US",{month:"short"})+" "+d.getFullYear()};
+const total=p=>(+p.amount||0)+(+p.adm||0)-(+p.disc||0);
+const remindText=(m,l)=>`Dear ${m.name}, Your membership ${l<0?"has expired "+(-l)+" day"+(l<-1?"s":"")+" before":l==0?"expires today":"will expire in "+l+" day"+(l>1?"s":"")}. Please renew it as soon as possible. Regards ${GYM}`;
+const wa=m=>"https://wa.me/91"+m.phone.replace(/\D/g,"").slice(-10);
+const money=v=>"₹"+(+v||0).toLocaleString("en-IN",{minimumFractionDigits:2,maximumFractionDigits:2});
+const rlink=(m,p)=>{const d={n:m.name,c:m.code,j:dfmt(((m.payments||[])[0]||p).date),pd:dfmt(p.date),pl:planName(m.months),s:dfmt(m.start),e:dfmt(m.expiry),a:money(p.adm),f:money(p.amount),d:money(p.disc),t:money(total(p))};
+  return location.href.replace(/[?#].*$/,"").replace(/[^/]*$/,"")+"receipt.html#"+btoa(unescape(encodeURIComponent(JSON.stringify(d)))).replace(/\+/g,"-").replace(/\//g,"_")};
+const receiptText=(m,p)=>`Hi ${m.name},\nHere is your receipt for the ${planKind(m.months)} fees plan at ${GYM}.\n\nMember id: ${m.code}\nPlan: ${planName(m.months)}\nStart date: ${dfmt(m.start)}\nExpire date: ${dfmt(m.expiry)}\nAdmission fee: ${money(p.adm)}\nFees: ${money(p.amount)}\nDiscount: ${money(p.disc)}\nTotal Paid: ${money(total(p))}\n\nView your full receipt: ${rlink(m,p)}\n\nThank you!`;
+function showReceipt(m,p){p=p||(m.payments||[]).slice(-1)[0];if(!p)return alert("No payment found");
+  $("rdt").textContent="🧾 Receipt – "+m.name;$("rdp").textContent="Total paid: "+money(total(p));
+  $("rdw").href=wa(m)+"?text="+encodeURIComponent(receiptText(m,p));$("rd").classList.add("on")}
+$("rdc").onclick=()=>$("rd").classList.remove("on");
+function persist(m){return ref.doc(String(m.id)).set(m)}
+function docs(m){$("dvt").textContent=m.code+" "+m.name;$("dvn").textContent=m.aadhaar?"Aadhaar: XXXX XXXX "+m.aadhaar.slice(-4):"";
+  const v=$("dvi");v.innerHTML="";[m.aF,m.aB].forEach(x=>x&&v.append(Object.assign(el("img"),{src:x,alt:"Aadhaar"})));$("dv").classList.add("on")}
+$("dvc").onclick=()=>$("dv").classList.remove("on");
+$("save").onclick=async()=>{
+  const name=$("fn").value.trim(),phone=$("fp").value.trim(),months=$("fm").value,amount=$("fa").value.trim(),start=$("fd").value,aadhaar=$("fx").value.replace(/\D/g,"");
+  if(!name||!phone||!amount||!start){$("dt").textContent="Fill in all fields ⚠️";return}
+  if(aadhaar&&aadhaar.length!=12){$("dt").textContent="Aadhaar number must be 12 digits ⚠️";return}
+  const g=i=>$(i).files[0]||$(i+"c").files[0],f=g("fph"),fa=g("af"),fb=g("ab");
+  if((f||fa||fb||aadhaar)&&!$("cons").checked){$("dt").textContent="Tick the member’s permission first ⚠️";return}
+  const pay={date:new Date().toISOString().slice(0,10),amount,adm:$("fadm").value.trim(),disc:$("fdis").value.trim()};
+  try{$("dt").textContent="Saving…";
+    const x={};if(f)x.photo=await shrink(f,240);if(fa)x.aF=await shrink(fa,1000);if(fb)x.aB=await shrink(fb,1000);
+    if(aadhaar)x.aadhaar=aadhaar;if($("cons").checked)x.consent=new Date().toISOString().slice(0,10);
+    let m;
+    if(renewId){m=members.find(y=>y.id==renewId);Object.assign(m,{months,amount,start,expiry:addM(start,months),payments:[...(m.payments||[]),pay]},x)}
+    else{const code=$("fc").value.trim();
+      if(!/^\d+$/.test(code)){$("dt").textContent="Code must be numbers only ⚠️";return}
+      if(members.some(y=>y.code==code)){$("dt").textContent="This code is already taken ⚠️";return}
+      m={id:code,num:+code,code,name,phone,months,amount,start,expiry:addM(start,months),payments:[pay],photo:null,...x};members.push(m)}
+    persist(m).catch(()=>alert("Couldn’t sync. Check internet."));setTimeout(()=>showReceipt(m,pay),300);
+    $("dlg").classList.remove("on");render();
+  }catch(e){$("dt").textContent="Couldn’t save. Try again"}
+};
+function shrink(f,max){return new Promise((ok,no)=>{const r=new FileReader();r.onload=()=>{const i=new Image();i.onload=()=>{const k=Math.min(1,max/Math.max(i.width,i.height)),c=document.createElement("canvas");c.width=i.width*k;c.height=i.height*k;c.getContext("2d").drawImage(i,0,0,c.width,c.height);ok(c.toDataURL("image/jpeg",.75))};i.onerror=no;i.src=r.result};r.onerror=no;r.readAsDataURL(f)})}
+$("bk").onclick=()=>{const b=new Blob([JSON.stringify(members)],{type:"application/json"}),a=document.createElement("a");a.href=URL.createObjectURL(b);a.download="gym-backup-"+new Date().toISOString().slice(0,10)+".json";document.body.append(a);a.click();a.remove()};
+$("rs").onchange=async e=>{const f=e.target.files[0];if(!f)return;try{const d=JSON.parse(await f.text());if(Array.isArray(d)&&confirm("This adds the backup's members to your account. Continue?")){for(const m of d)await persist(m)}}catch(x){alert("This isn’t a valid backup file")}e.target.value=""};
+</script></body></html>
