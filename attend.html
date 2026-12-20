@@ -1,0 +1,96 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Gym Attendance</title>
+<script src="https://cdn.jsdelivr.net/npm/firebase@10.12.2/firebase-app-compat.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/firebase@10.12.2/firebase-firestore-compat.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@vladmandic/face-api@1.7.12/dist/face-api.js"></script>
+<style>
+:root{--bg:#0a0a0a;--card:#161616;--tx:#f5f5f5;--mu:#9a9a9a;--bd:#2c2c2c;--ac:#e10600;color-scheme:dark;box-sizing:border-box}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--tx);font-family:system-ui,sans-serif;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);-webkit-tap-highlight-color:transparent}
+main{max-width:440px;margin:auto;padding:14px;display:grid;gap:12px}
+.hero{background:linear-gradient(135deg,#e10600,#7a0000 62%,#111);border-radius:22px;padding:20px;box-shadow:0 12px 30px #e1060040}
+.hero h1{margin:0;font-size:24px}.hero p{margin:2px 0 0;opacity:.85;font-size:13px}
+.card{background:var(--card);border:1px solid #242424;border-radius:20px;padding:16px;display:grid;gap:12px}
+input{width:100%;padding:14px;border:1px solid var(--bd);border-radius:14px;background:#0f0f0f;color:var(--tx);font-size:18px;text-align:center;letter-spacing:2px}
+button{padding:14px;border:0;border-radius:14px;background:linear-gradient(135deg,#e10600,#a30000);color:#fff;font-size:16px;font-weight:600;cursor:pointer}
+button:disabled{opacity:.5}
+video{width:100%;max-height:50vh;object-fit:cover;border-radius:16px;background:#000;transform:scaleX(-1)}
+video[hidden]{display:none}
+#st{text-align:center;font-weight:600;font-size:16px;min-height:24px;margin:0;white-space:pre-line}
+.ok{color:#22c55e}.bad{color:#ff5a52}
+.big{font-size:44px;text-align:center;margin:0}
+</style></head>
+<body><main>
+<div class="hero"><h1 id="gn">🏋️ Gym</h1><p>Mark your attendance</p></div>
+<div class="card">
+  <input id="code" placeholder="Membership code" inputmode="numeric" autocomplete="off">
+  <video id="v" playsinline muted hidden></video>
+  <p id="st"></p>
+  <button id="go">📷 Verify face &amp; mark attendance</button>
+</div>
+</main>
+<script>
+const $=id=>document.getElementById(id);
+firebase.initializeApp({apiKey:"AIzaSyAgX9TqP8UNCx0WG93LPO4lHHelGzy5_fc",authDomain:"gymmer-42718.firebaseapp.com",projectId:"gymmer-42718",storageBucket:"gymmer-42718.firebasestorage.app",messagingSenderId:"1012530254974",appId:"1:1012530254974:web:a7eaad05ccf1f27cf4342f"});
+const db=firebase.firestore();
+const key=location.hash.slice(1);
+const FA_URL="https://cdn.jsdelivr.net/npm/@vladmandic/face-api@1.7.12/model/",MATCH=0.55,RADIUS=250; // lower MATCH = stricter; RADIUS in metres
+let gym=null,stream=null,scanOn=false,faReady=null;
+const ld=(d=new Date())=>d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0");
+const say=(t,c)=>{$("st").textContent=t;$("st").className=c||""};
+const fopt=()=>new faceapi.TinyFaceDetectorOptions({inputSize:320,scoreThreshold:.5});
+function loadFA(){
+  if(!window.faceapi)return Promise.reject(new Error("Face library didn’t load. Check internet."));
+  return faReady||(faReady=Promise.all([faceapi.nets.tinyFaceDetector.loadFromUri(FA_URL),faceapi.nets.faceLandmark68TinyNet.loadFromUri(FA_URL),faceapi.nets.faceRecognitionNet.loadFromUri(FA_URL)]).catch(e=>{faReady=null;throw e}))}
+function stopCam(){scanOn=false;if(stream)stream.getTracks().forEach(t=>t.stop());stream=null;$("v").srcObject=null;$("v").hidden=true}
+const dist=(a,b)=>{const R=6371e3,r=x=>x*Math.PI/180,dl=r(b.lat-a.lat),dn=r(b.lng-a.lng),h=Math.sin(dl/2)**2+Math.cos(r(a.lat))*Math.cos(r(b.lat))*Math.sin(dn/2)**2;return 2*R*Math.asin(Math.sqrt(h))};
+const here=()=>new Promise((ok,no)=>navigator.geolocation?navigator.geolocation.getCurrentPosition(p=>ok({lat:p.coords.latitude,lng:p.coords.longitude}),()=>no(new Error("Please allow location so we know you’re at the gym")),{enableHighAccuracy:true,timeout:15000}):no(new Error("Location not supported")));
+const attDoc=(c,d)=>db.collection("pub").doc(key).collection("att").doc(c+"_"+d);
+async function monthCount(code){
+  const n=new Date().getDate(),ym=ld().slice(0,7);
+  const r=await Promise.all(Array.from({length:n},(_,i)=>attDoc(code,ym+"-"+String(i+1).padStart(2,"0")).get().then(x=>x.exists).catch(()=>false)));
+  return r.filter(Boolean).length}
+async function done(m,code,already){
+  const c=await monthCount(code);
+  $("go").disabled=false;
+  say((already?"Hi "+m.n+", you’re already marked today ✅":"✅ "+m.n+", attendance marked!")+"\nThis month: "+c+" visit"+(c==1?"":"s"),"ok")}
+
+(async()=>{
+  const sc=localStorage.getItem("gymcode");if(sc)$("code").value=sc;
+  if(!key){say("Invalid QR code","bad");$("go").disabled=true;return}
+  try{const g=await db.collection("pub").doc(key).get();
+    if(!g.exists)throw 0;gym=g.data();$("gn").textContent="🏋️ "+(gym.gym||"Gym")}
+  catch(e){say("This QR isn’t valid. Ask the gym for the new one","bad");$("go").disabled=true}})();
+
+$("go").onclick=async()=>{
+  const code=$("code").value.replace(/\D/g,"");
+  if(!code)return say("Enter your membership code","bad");
+  localStorage.setItem("gymcode",code);
+  $("go").disabled=true;say("Checking…");
+  let m;
+  try{
+    const d=await db.collection("pub").doc(key).collection("mem").doc(code).get();
+    if(!d.exists){$("go").disabled=false;return say("Code not found ❌\nAsk the gym to sync your profile","bad")}
+    m=d.data();
+    if(m.exp<ld()){$("go").disabled=false;return say(m.n+", your membership has expired ⚠️\nPlease renew","bad")}
+    if((await attDoc(code,ld()).get()).exists)return done(m,code,true);
+    if(gym&&gym.lat!=null){say("Checking location…");const p=await here();
+      if(dist(p,gym)>RADIUS){$("go").disabled=false;return say("You need to be at the gym to mark attendance 📍","bad")}}
+    say("Loading face scanner… (first time takes a little while)");await loadFA();
+    stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:"user"}});
+    const v=$("v");v.srcObject=stream;v.hidden=false;await v.play();
+    say("Look straight at the camera 👀");
+    scanOn=true;let hits=0;const t0=Date.now(),ref0=Float32Array.from(m.fd);
+    while(scanOn){
+      if(Date.now()-t0>25000){stopCam();$("go").disabled=false;return say("Face didn’t match ❌\nTry again in good light","bad")}
+      try{const r=await faceapi.detectSingleFace(v,fopt()).withFaceLandmarks(true).withFaceDescriptor();
+        if(r&&faceapi.euclideanDistance(r.descriptor,ref0)<MATCH){if(++hits>=3)break}else hits=0}catch(e){}
+      await new Promise(z=>setTimeout(z,250))}
+    stopCam();
+    try{await attDoc(code,ld()).set({code,date:ld(),ts:firebase.firestore.FieldValue.serverTimestamp()})}
+    catch(e){if(e.code!=="permission-denied")throw e}
+    await done(m,code,false);
+  }catch(e){stopCam();$("go").disabled=false;say("Couldn’t continue: "+(e.message||e.name||"error"),"bad")}};
+</script></body></html>
